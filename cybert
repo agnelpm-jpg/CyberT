@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="$ROOT_DIR/.venv/bin/python"
+
+if [ ! -x "$PY" ]; then
+  echo "Error: Python virtualenv not found at $ROOT_DIR/.venv" >&2
+  exit 1
+fi
+
+export PYTHONPATH="$ROOT_DIR/backend${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PY" -m app.cli "$@"

@@ -1,0 +1,118 @@
+# CyberT Optional Docker Stack
+# Normal CLI usage (`./cybert`) requires NO Docker.
+# Use this Compose file for:
+#   1. Isolated API service (`docker compose up -d --build`)
+#   2. Containerized request-hammering & rate-limit testing (`docker compose --profile loadtest up --build`)
+
+services:
+  cybert-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:-}
+      API_AUTH_ENABLED: "true"
+      API_KEYS: ${API_KEYS:-}
+      ALLOW_INTERNAL_TARGETS: ${ALLOW_INTERNAL_TARGETS:-false}
+      STRICT_VERIFY: ${STRICT_VERIFY:-true}
+      CYBERT_HOME: /cybert_data
+      DATABASE_URL: sqlite+aiosqlite:////cybert_data/cybert.db
+      LOCAL_STORAGE_DIR: /cybert_data/storage
+      REPORTS_DIR: /cybert_reports
+      RATE_LIMIT_STRESS_DOCKER_ONLY: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - cybert_data:/cybert_data
+      - cybert_reports:/cybert_reports
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    networks:
+      - cybert_net
+
+  # Isolated Rate-Limit / Stress-Testing Profile (only started when requested)
+  loadtest:
+    profiles: ["loadtest"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      cybert-api:
+        condition: service_healthy
+      ratelimit-sandbox:
+        condition: service_healthy
+    command: ["python", "-m", "app.cli", "doctor"]
+    environment:
+      APP_ENV: development
+      CYBERT_CONTAINER: "1"
+      ALLOW_INTERNAL_TARGETS: ${ALLOW_INTERNAL_TARGETS:-true}
+      RATE_LIMIT_STRESS_DOCKER_ONLY: "true"
+      RATE_LIMIT_TEST_MAX_BURST: "200"
+      CYBERT_HOME: /cybert_data
+      DATABASE_URL: sqlite+aiosqlite:////cybert_data/cybert.db
+      LOCAL_STORAGE_DIR: /cybert_data/storage
+      REPORTS_DIR: /cybert_reports
+    volumes:
+      - cybert_data:/cybert_data
+      - cybert_reports:/cybert_reports
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    networks:
+      - cybert_net
+
+  ratelimit-sandbox:
+    profiles: ["loadtest"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "scripts/docker_ratelimit_target.py"]
+    environment:
+      PORT: "8080"
+      RL_THRESHOLD: ${RL_THRESHOLD:-25}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+    networks:
+      - cybert_net
+
+volumes:
+  cybert_data:
+  cybert_reports:
+
+networks:
+  cybert_net:
+    driver: bridge

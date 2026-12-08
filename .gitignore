@@ -1,0 +1,45 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+
+# Local CyberT home, keys & runtime DB
+.cybert/
+backend/.cybert/
+*.key
+*.pem
+*.db
+*.sqlite*
+
+# Python / virtualenv / caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.tox/
+.nox/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+__pypackages__/
+
+# Runtime data & generated reports
+backend/data/
+backend/reports/
+reports/
+data/
+
+# Build & test artifacts
+build/
+dist/
+pip-wheel-metadata/
+.coverage
+.coverage.*
+htmlcov/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
