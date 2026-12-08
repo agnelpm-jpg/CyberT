@@ -33,3 +33,15 @@ jobs:
         run: cybert --help
       - name: Run test suite
         run: cd backend && python -m pytest
+
+  container:
+    name: Container build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+      - name: Build backend image
+        run: docker build --tag cybert-ci:latest backend

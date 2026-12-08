@@ -33,6 +33,8 @@ cd backend
 ../.venv/bin/pytest -v
 ```
 
+GitHub Actions runs the backend tests on Python 3.11–3.13 for pushes and pull requests. A separate CI job validates the Compose configuration and builds the backend Docker image. There is no automatic CD deployment because the project does not define a hosting target; add a release or deployment workflow when one is selected.
+
 Verify Alembic migrations on a clean SQLite database:
 
 ```bash
